@@ -2,9 +2,7 @@
 
 import gleam/int
 import gleam/list
-import shape.{
-  type Path, type Point, Cubic, Curve, Line, Point, Spline,
-}
+import shape.{type Path, type Point, Cubic, Curve, Line, Point, Spline}
 
 /// One path as canvas.mjs setDrawing consumes it (field by field): the
 /// polyline, stroke colour/width, and the start and end times (in tenths of a second)
@@ -138,8 +136,7 @@ fn spline_segments(
 ) -> List(Point) {
   case rest {
     [p1, p2, p3, ..tail] -> {
-      let next_acc =
-        append_catmull_rom(p0, p1, p2, p3, 1, subdivisions, acc)
+      let next_acc = append_catmull_rom(p0, p1, p2, p3, 1, subdivisions, acc)
       spline_segments(p1, [p2, p3, ..tail], subdivisions, next_acc)
     }
     [p1, p2] -> {
@@ -165,31 +162,34 @@ fn append_catmull_rom(
       let t = int.to_float(step) /. int.to_float(subdivisions)
       let t2 = t *. t
       let t3 = t2 *. t
-      let x =
-        0.5
-        *. {
-          2.0 *. p1.x
-          +. { p2.x -. p0.x } *. t
-          +. { 2.0 *. p0.x -. 5.0 *. p1.x +. 4.0 *. p2.x -. p3.x } *. t2
-          +. { 0.0 -. p0.x +. 3.0 *. p1.x -. 3.0 *. p2.x +. p3.x } *. t3
-        }
-      let y =
-        0.5
-        *. {
-          2.0 *. p1.y
-          +. { p2.y -. p0.y } *. t
-          +. { 2.0 *. p0.y -. 5.0 *. p1.y +. 4.0 *. p2.y -. p3.y } *. t2
-          +. { 0.0 -. p0.y +. 3.0 *. p1.y -. 3.0 *. p2.y +. p3.y } *. t3
-        }
-      append_catmull_rom(
-        p0,
-        p1,
-        p2,
-        p3,
-        step + 1,
-        subdivisions,
-        [Point(x, y), ..acc],
-      )
+      let x = catmull_rom_coord(p0.x, p1.x, p2.x, p3.x, t, t2, t3)
+      let y = catmull_rom_coord(p0.y, p1.y, p2.y, p3.y, t, t2, t3)
+      append_catmull_rom(p0, p1, p2, p3, step + 1, subdivisions, [
+        Point(x, y),
+        ..acc
+      ])
     }
+  }
+}
+
+fn catmull_rom_coord(
+  p0: Float,
+  p1: Float,
+  p2: Float,
+  p3: Float,
+  t: Float,
+  t2: Float,
+  t3: Float,
+) -> Float {
+  0.5
+  *. {
+    2.0
+    *. p1
+    +. { p2 -. p0 }
+    *. t
+    +. { 2.0 *. p0 -. 5.0 *. p1 +. 4.0 *. p2 -. p3 }
+    *. t2
+    +. { 0.0 -. p0 +. 3.0 *. p1 -. 3.0 *. p2 +. p3 }
+    *. t3
   }
 }

@@ -343,6 +343,11 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   font: 14px ui-monospace, "SF Mono", Menlo, monospace;
 }
 .equation-input:focus-visible { outline: 1px solid #89ddff; }
+.equation-error { color: #ffb4a2; font-size: 12px; }
+.equation-generate { align-self: flex-end; }
+
+/* ── Image tracing panel ───────────────────────────────────────────────── */
+
 .image-upload-label {
   display: flex;
   flex-direction: column;
@@ -446,8 +451,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   cursor: not-allowed;
   opacity: 0.55;
 }
-.equation-error { color: #ffb4a2; font-size: 12px; }
-.equation-generate { align-self: flex-end; }
 
 /* Parse and evaluation errors sit below the top tabs/reveal button without moving the canvas. */
 .output {

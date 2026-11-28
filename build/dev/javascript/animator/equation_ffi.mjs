@@ -85,17 +85,7 @@ function compileEquations(source, xRange) {
     }
     if (currentBranch.length >= 2) branches.push(currentBranch);
 
-    const segments = [];
-    for (let i = 0; i < SAMPLE_COUNT; i++) {
-      const a = samples[i];
-      const b = samples[i + 1];
-      if (!a || !b) continue;
-      // Skip large vertical jumps across asymptotes (e.g. tan(x), 1/x)
-      if (Math.abs(b.y - a.y) > range.yr * 1.1) continue;
-      segments.push({ a, b, index: i });
-    }
-
-    if (segments.length === 0) {
+    if (branches.length === 0) {
       throw new Error(
         `No visible points for "${raw}" in [-${range.xr}, ${range.xr}].`,
       );
@@ -104,7 +94,6 @@ function compileEquations(source, xRange) {
     return {
       raw,
       color: CURVE_COLORS[curveIdx % CURVE_COLORS.length],
-      segments,
       branches,
     };
   });
@@ -127,15 +116,19 @@ function fitBranchCurves(branch) {
     return `Point(${Math.round(x)}, ${Math.round(y)})`;
   }
 
+  function pushLine(p0, p3) {
+    out.push({
+      expr: `Line(${pt(p0.wx, p0.wy)}, ${pt(p3.wx, p3.wy)})`,
+      startIdx: p0.index,
+      endIdx: p3.index,
+    });
+  }
+
   function fitSpan(a, b, depth) {
     const p0 = branch[a];
     const p3 = branch[b];
     if (b - a <= 1) {
-      out.push({
-        expr: `Line(${pt(p0.wx, p0.wy)}, ${pt(p3.wx, p3.wy)})`,
-        startIdx: p0.index,
-        endIdx: p3.index,
-      });
+      pushLine(p0, p3);
       return;
     }
 
@@ -150,11 +143,7 @@ function fitBranchCurves(branch) {
       if (err > maxLineErr) maxLineErr = err;
     }
     if (maxLineErr <= 1.5) {
-      out.push({
-        expr: `Line(${pt(p0.wx, p0.wy)}, ${pt(p3.wx, p3.wy)})`,
-        startIdx: p0.index,
-        endIdx: p3.index,
-      });
+      pushLine(p0, p3);
       return;
     }
 
@@ -428,8 +417,7 @@ export function preview(source, canvasId, xRange, onComplete) {
 }
 
 function formatTick(value) {
-  const rounded = Math.round(value * 100) / 100;
-  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+  return String(Math.round(value * 100) / 100);
 }
 
 function renderDesmosPreview(canvas, compiled) {
@@ -558,15 +546,11 @@ function renderDesmosPreview(canvas, compiled) {
   for (const curve of curves) {
     ctx.strokeStyle = curve.color;
     ctx.beginPath();
-    let started = false;
-    let prevIndex = -2;
-    for (const { a, b, index } of curve.segments) {
-      if (!started || index !== prevIndex + 1) {
-        ctx.moveTo(toX(a.x), toY(a.y));
-        started = true;
+    for (const branch of curve.branches) {
+      ctx.moveTo(toX(branch[0].x), toY(branch[0].y));
+      for (let i = 1; i < branch.length; i++) {
+        ctx.lineTo(toX(branch[i].x), toY(branch[i].y));
       }
-      ctx.lineTo(toX(b.x), toY(b.y));
-      prevIndex = index;
     }
     ctx.stroke();
   }

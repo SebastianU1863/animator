@@ -576,67 +576,16 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
           ),
         )
       }
-    SetImageStyle(style) -> {
-      let next_model =
-        Model(
-          ..model,
-          image_style: style,
-          image_error: "",
-          image_preview_status: case model.image_file_selected {
-            True -> "Tracing preview..."
-            False -> ""
-          },
-        )
-      let fx = case model.image_file_selected {
-        True ->
-          preview_image_effect(style, model.image_colored, model.image_detail)
-        False -> effect.none()
-      }
-      #(next_model, fx)
-    }
-    SetImageColored(colored) -> {
-      let next_model =
-        Model(
-          ..model,
-          image_colored: colored,
-          image_error: "",
-          image_preview_status: case model.image_file_selected {
-            True -> "Tracing preview..."
-            False -> ""
-          },
-        )
-      let fx = case model.image_file_selected {
-        True ->
-          preview_image_effect(model.image_style, colored, model.image_detail)
-        False -> effect.none()
-      }
-      #(next_model, fx)
-    }
+    SetImageStyle(style) ->
+      with_image_preview(Model(..model, image_style: style))
+    SetImageColored(colored) ->
+      with_image_preview(Model(..model, image_colored: colored))
     SetImageDetail(value) ->
       case int.parse(value) {
-        Ok(raw_detail) -> {
-          let detail = int.clamp(raw_detail, 1, 5)
-          let next_model =
-            Model(
-              ..model,
-              image_detail: detail,
-              image_error: "",
-              image_preview_status: case model.image_file_selected {
-                True -> "Tracing preview..."
-                False -> ""
-              },
-            )
-          let fx = case model.image_file_selected {
-            True ->
-              preview_image_effect(
-                model.image_style,
-                model.image_colored,
-                detail,
-              )
-            False -> effect.none()
-          }
-          #(next_model, fx)
-        }
+        Ok(raw_detail) ->
+          with_image_preview(
+            Model(..model, image_detail: int.clamp(raw_detail, 1, 5)),
+          )
         Error(_) -> #(model, effect.none())
       }
     ImagePreviewed(Ok(status)) -> #(
@@ -761,6 +710,28 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   }
 }
 
+fn with_image_preview(model: Model) -> #(Model, Effect(Msg)) {
+  let status = case model.image_file_selected {
+    True -> "Tracing preview..."
+    False -> ""
+  }
+  let fx = case model.image_file_selected {
+    True ->
+      preview_image_effect(
+        model.image_style,
+        model.image_colored,
+        model.image_detail,
+      )
+    False -> effect.none()
+  }
+  #(Model(..model, image_error: "", image_preview_status: status), fx)
+}
+
+fn activate_drawing(model: Model, source: String) -> #(Model, Effect(Msg)) {
+  let #(updated, drawing_effect) = update_drawing(model, source, True)
+  #(updated, effect.batch([editor.mount(source, SetCode), drawing_effect]))
+}
+
 fn select_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
   let drawings =
     upsert_drawing(model.drawings, model.current_drawing, model.source)
@@ -768,17 +739,8 @@ fn select_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
   case find_drawing(drawings, name) {
     Some(selected) -> {
       data.storage_set(current_drawing_storage_key, selected.name)
-      let next_model =
-        Model(..model, drawings: drawings, current_drawing: selected.name)
-      let #(updated, drawing_effect) =
-        update_drawing(next_model, selected.source, True)
-      #(
-        updated,
-        effect.batch([
-          editor.mount(selected.source, SetCode),
-          drawing_effect,
-        ]),
-      )
+      Model(..model, drawings: drawings, current_drawing: selected.name)
+      |> activate_drawing(selected.source)
     }
     None -> #(
       Model(..model, drawings: drawings, output: "That drawing was not found."),
@@ -827,25 +789,16 @@ fn create_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
               persist_drawings(drawings)
               persist_deleted_starter_drawings(deleted_starter_drawings)
               data.storage_set(current_drawing_storage_key, name)
-              let next_model =
-                Model(
-                  ..model,
-                  drawings: drawings,
-                  deleted_starter_drawings: deleted_starter_drawings,
-                  current_drawing: name,
-                  new_drawing_name: None,
-                  pending_drawing_source: None,
-                  new_drawing_error: "",
-                )
-              let #(updated, drawing_effect) =
-                update_drawing(next_model, new_source, True)
-              #(
-                updated,
-                effect.batch([
-                  editor.mount(new_source, SetCode),
-                  drawing_effect,
-                ]),
+              Model(
+                ..model,
+                drawings: drawings,
+                deleted_starter_drawings: deleted_starter_drawings,
+                current_drawing: name,
+                new_drawing_name: None,
+                pending_drawing_source: None,
+                new_drawing_error: "",
               )
+              |> activate_drawing(new_source)
             }
           }
       }
@@ -887,24 +840,15 @@ fn delete_drawing(model: Model, name: String) -> #(Model, Effect(Msg)) {
           persist_drawings(remaining)
           persist_deleted_starter_drawings(deleted_starter_drawings)
           data.storage_set(current_drawing_storage_key, selected.name)
-          let next_model =
-            Model(
-              ..model,
-              drawings: remaining,
-              deleted_starter_drawings: deleted_starter_drawings,
-              current_drawing: selected.name,
-              pending_drawing_action: None,
-              drawing_action_error: "",
-            )
-          let #(updated, drawing_effect) =
-            update_drawing(next_model, selected.source, True)
-          #(
-            updated,
-            effect.batch([
-              editor.mount(selected.source, SetCode),
-              drawing_effect,
-            ]),
+          Model(
+            ..model,
+            drawings: remaining,
+            deleted_starter_drawings: deleted_starter_drawings,
+            current_drawing: selected.name,
+            pending_drawing_action: None,
+            drawing_action_error: "",
           )
+          |> activate_drawing(selected.source)
         }
       }
   }
@@ -916,24 +860,15 @@ fn reset_drawings(model: Model) -> #(Model, Effect(Msg)) {
   persist_drawings(drawings)
   persist_deleted_starter_drawings([])
   data.storage_set(current_drawing_storage_key, selected.name)
-  let next_model =
-    Model(
-      ..model,
-      drawings: drawings,
-      deleted_starter_drawings: [],
-      current_drawing: selected.name,
-      pending_drawing_action: None,
-      drawing_action_error: "",
-    )
-  let #(updated, drawing_effect) =
-    update_drawing(next_model, selected.source, True)
-  #(
-    updated,
-    effect.batch([
-      editor.mount(selected.source, SetCode),
-      drawing_effect,
-    ]),
+  Model(
+    ..model,
+    drawings: drawings,
+    deleted_starter_drawings: [],
+    current_drawing: selected.name,
+    pending_drawing_action: None,
+    drawing_action_error: "",
   )
+  |> activate_drawing(selected.source)
 }
 
 fn is_starter_drawing(name: String) -> Bool {
@@ -1196,17 +1131,7 @@ fn view_new_drawing_dialog(model: Model) -> Element(Msg) {
                 event.on_input(SetNewDrawingName),
               ]),
             ]),
-            case model.new_drawing_error {
-              "" -> element.none()
-              message ->
-                html.p(
-                  [
-                    attr.class("drawing-dialog-error"),
-                    attr.attribute("role", "alert"),
-                  ],
-                  [html.text(message)],
-                )
-            },
+            view_error_alert("drawing-dialog-error", model.new_drawing_error),
             html.div([attr.class("drawing-dialog-actions")], [
               html.button(
                 [
@@ -1261,17 +1186,7 @@ fn view_drawing_action_dialog(model: Model) -> Element(Msg) {
             html.p([attr.class("drawing-action-description")], [
               html.text(description),
             ]),
-            case model.drawing_action_error {
-              "" -> element.none()
-              message ->
-                html.p(
-                  [
-                    attr.class("drawing-dialog-error"),
-                    attr.attribute("role", "alert"),
-                  ],
-                  [html.text(message)],
-                )
-            },
+            view_error_alert("drawing-dialog-error", model.drawing_action_error),
             html.div([attr.class("drawing-dialog-actions")], [
               html.button(
                 [
@@ -1492,17 +1407,7 @@ fn view_equation_panel(model: Model) -> Element(Msg) {
           ]),
         ]),
       ]),
-      case model.equation_error {
-        "" -> element.none()
-        message ->
-          html.p(
-            [
-              attr.class("equation-error"),
-              attr.attribute("role", "alert"),
-            ],
-            [html.text(message)],
-          )
-      },
+      view_error_alert("equation-error", model.equation_error),
       html.button(
         [
           attr.class("icon-btn equation-generate"),
@@ -1650,17 +1555,7 @@ fn view_image_panel(model: Model) -> Element(Msg) {
         ])
       False -> element.none()
     },
-    case model.image_error {
-      "" -> element.none()
-      message ->
-        html.p(
-          [
-            attr.class("equation-error"),
-            attr.attribute("role", "alert"),
-          ],
-          [html.text(message)],
-        )
-    },
+    view_error_alert("equation-error", model.image_error),
     html.button(generate_attributes, [
       html.text(case model.image_generating {
         True -> "Tracing..."
@@ -1668,6 +1563,16 @@ fn view_image_panel(model: Model) -> Element(Msg) {
       }),
     ]),
   ])
+}
+
+fn view_error_alert(class_name: String, message: String) -> Element(Msg) {
+  case message {
+    "" -> element.none()
+    _ ->
+      html.p([attr.class(class_name), attr.attribute("role", "alert")], [
+        html.text(message),
+      ])
+  }
 }
 
 fn view_image_toggle_button(

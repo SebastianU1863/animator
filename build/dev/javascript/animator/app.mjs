@@ -1191,6 +1191,61 @@ function preview_image_effect(style, colored, detail) {
   );
 }
 
+function with_image_preview(model) {
+  let _block;
+  let $ = model.image_file_selected;
+  if ($) {
+    _block = "Tracing preview...";
+  } else {
+    _block = "";
+  }
+  let status = _block;
+  let _block$1;
+  let $1 = model.image_file_selected;
+  if ($1) {
+    _block$1 = preview_image_effect(
+      model.image_style,
+      model.image_colored,
+      model.image_detail,
+    );
+  } else {
+    _block$1 = $effect.none();
+  }
+  let fx = _block$1;
+  return [
+    new Model(
+      model.source,
+      model.code_open,
+      model.drawings,
+      model.deleted_starter_drawings,
+      model.current_drawing,
+      model.argument_sliders,
+      model.selected_argument,
+      model.speed,
+      model.paused,
+      model.new_drawing_name,
+      model.pending_drawing_source,
+      model.new_drawing_error,
+      model.pending_drawing_action,
+      model.drawing_action_error,
+      model.equation_tab_open,
+      model.image_tab_open,
+      model.equation_input,
+      model.equation_x_range,
+      model.equation_error,
+      model.image_file_selected,
+      model.image_style,
+      model.image_colored,
+      model.image_detail,
+      status,
+      model.image_generating,
+      "",
+      model.output,
+    ),
+    fx,
+  ];
+}
+
 function preview_equation_effect(source, x_range) {
   return $effect.from(
     (dispatch) => {
@@ -1204,13 +1259,28 @@ function preview_equation_effect(source, x_range) {
   );
 }
 
+function activate_drawing(model, source) {
+  let $ = update_drawing(model, source, true);
+  let updated = $[0];
+  let drawing_effect = $[1];
+  return [
+    updated,
+    $effect.batch(
+      listPrepend(
+        $editor.mount(source, (var0) => { return new SetCode(var0); }),
+        listPrepend(drawing_effect, $List$Empty$const),
+      ),
+    ),
+  ];
+}
+
 function reset_drawings(model) {
   let drawings = starter_drawings();
   let selected = first_drawing(drawings);
   persist_drawings(drawings);
   persist_deleted_starter_drawings($List$Empty$const);
   $data.storage_set(current_drawing_storage_key, selected.name);
-  let next_model = new Model(
+  let _pipe = new Model(
     model.source,
     model.code_open,
     drawings,
@@ -1239,18 +1309,7 @@ function reset_drawings(model) {
     model.image_error,
     model.output,
   );
-  let $ = update_drawing(next_model, selected.source, true);
-  let updated = $[0];
-  let drawing_effect = $[1];
-  return [
-    updated,
-    $effect.batch(
-      listPrepend(
-        $editor.mount(selected.source, (var0) => { return new SetCode(var0); }),
-        listPrepend(drawing_effect, $List$Empty$const),
-      ),
-    ),
-  ];
+  return activate_drawing(_pipe, selected.source);
 }
 
 function is_starter_drawing(name) {
@@ -1325,7 +1384,7 @@ function delete_drawing(model, name) {
       persist_drawings(remaining);
       persist_deleted_starter_drawings(deleted_starter_drawings);
       $data.storage_set(current_drawing_storage_key, selected.name);
-      let next_model = new Model(
+      let _pipe = new Model(
         model.source,
         model.code_open,
         remaining,
@@ -1354,21 +1413,7 @@ function delete_drawing(model, name) {
         model.image_error,
         model.output,
       );
-      let $3 = update_drawing(next_model, selected.source, true);
-      let updated = $3[0];
-      let drawing_effect = $3[1];
-      return [
-        updated,
-        $effect.batch(
-          listPrepend(
-            $editor.mount(
-              selected.source,
-              (var0) => { return new SetCode(var0); },
-            ),
-            listPrepend(drawing_effect, $List$Empty$const),
-          ),
-        ),
-      ];
+      return activate_drawing(_pipe, selected.source);
     }
   } else {
     return [
@@ -1538,7 +1583,7 @@ function create_drawing(model, name) {
         persist_drawings(drawings);
         persist_deleted_starter_drawings(deleted_starter_drawings);
         $data.storage_set(current_drawing_storage_key, name);
-        let next_model = new Model(
+        let _pipe$1 = new Model(
           model.source,
           model.code_open,
           drawings,
@@ -1567,18 +1612,7 @@ function create_drawing(model, name) {
           model.image_error,
           model.output,
         );
-        let $3 = update_drawing(next_model, new_source, true);
-        let updated = $3[0];
-        let drawing_effect = $3[1];
-        return [
-          updated,
-          $effect.batch(
-            listPrepend(
-              $editor.mount(new_source, (var0) => { return new SetCode(var0); }),
-              listPrepend(drawing_effect, $List$Empty$const),
-            ),
-          ),
-        ];
+        return activate_drawing(_pipe$1, new_source);
       }
     }
   }
@@ -1595,7 +1629,7 @@ function select_drawing(model, name) {
   if ($ instanceof Some) {
     let selected = $[0];
     $data.storage_set(current_drawing_storage_key, selected.name);
-    let next_model = new Model(
+    let _pipe = new Model(
       model.source,
       model.code_open,
       drawings,
@@ -1624,21 +1658,7 @@ function select_drawing(model, name) {
       model.image_error,
       model.output,
     );
-    let $1 = update_drawing(next_model, selected.source, true);
-    let updated = $1[0];
-    let drawing_effect = $1[1];
-    return [
-      updated,
-      $effect.batch(
-        listPrepend(
-          $editor.mount(
-            selected.source,
-            (var0) => { return new SetCode(var0); },
-          ),
-          listPrepend(drawing_effect, $List$Empty$const),
-        ),
-      ),
-    ];
+    return activate_drawing(_pipe, selected.source);
   } else {
     return [
       new Model(
@@ -2706,113 +2726,41 @@ export function update(model, msg) {
     }
   } else if (msg instanceof SetImageStyle) {
     let style = msg[0];
-    let next_model = new Model(
-      model.source,
-      model.code_open,
-      model.drawings,
-      model.deleted_starter_drawings,
-      model.current_drawing,
-      model.argument_sliders,
-      model.selected_argument,
-      model.speed,
-      model.paused,
-      model.new_drawing_name,
-      model.pending_drawing_source,
-      model.new_drawing_error,
-      model.pending_drawing_action,
-      model.drawing_action_error,
-      model.equation_tab_open,
-      model.image_tab_open,
-      model.equation_input,
-      model.equation_x_range,
-      model.equation_error,
-      model.image_file_selected,
-      style,
-      model.image_colored,
-      model.image_detail,
-      (() => {
-        let $ = model.image_file_selected;
-        if ($) {
-          return "Tracing preview...";
-        } else {
-          return "";
-        }
-      })(),
-      model.image_generating,
-      "",
-      model.output,
-    );
-    let _block;
-    let $ = model.image_file_selected;
-    if ($) {
-      _block = preview_image_effect(
+    return with_image_preview(
+      new Model(
+        model.source,
+        model.code_open,
+        model.drawings,
+        model.deleted_starter_drawings,
+        model.current_drawing,
+        model.argument_sliders,
+        model.selected_argument,
+        model.speed,
+        model.paused,
+        model.new_drawing_name,
+        model.pending_drawing_source,
+        model.new_drawing_error,
+        model.pending_drawing_action,
+        model.drawing_action_error,
+        model.equation_tab_open,
+        model.image_tab_open,
+        model.equation_input,
+        model.equation_x_range,
+        model.equation_error,
+        model.image_file_selected,
         style,
         model.image_colored,
         model.image_detail,
-      );
-    } else {
-      _block = $effect.none();
-    }
-    let fx = _block;
-    return [next_model, fx];
+        model.image_preview_status,
+        model.image_generating,
+        model.image_error,
+        model.output,
+      ),
+    );
   } else if (msg instanceof SetImageColored) {
     let colored = msg[0];
-    let next_model = new Model(
-      model.source,
-      model.code_open,
-      model.drawings,
-      model.deleted_starter_drawings,
-      model.current_drawing,
-      model.argument_sliders,
-      model.selected_argument,
-      model.speed,
-      model.paused,
-      model.new_drawing_name,
-      model.pending_drawing_source,
-      model.new_drawing_error,
-      model.pending_drawing_action,
-      model.drawing_action_error,
-      model.equation_tab_open,
-      model.image_tab_open,
-      model.equation_input,
-      model.equation_x_range,
-      model.equation_error,
-      model.image_file_selected,
-      model.image_style,
-      colored,
-      model.image_detail,
-      (() => {
-        let $ = model.image_file_selected;
-        if ($) {
-          return "Tracing preview...";
-        } else {
-          return "";
-        }
-      })(),
-      model.image_generating,
-      "",
-      model.output,
-    );
-    let _block;
-    let $ = model.image_file_selected;
-    if ($) {
-      _block = preview_image_effect(
-        model.image_style,
-        colored,
-        model.image_detail,
-      );
-    } else {
-      _block = $effect.none();
-    }
-    let fx = _block;
-    return [next_model, fx];
-  } else if (msg instanceof SetImageDetail) {
-    let value = msg[0];
-    let $ = $int.parse(value);
-    if ($ instanceof Ok) {
-      let raw_detail = $[0];
-      let detail = $int.clamp(raw_detail, 1, 5);
-      let next_model = new Model(
+    return with_image_preview(
+      new Model(
         model.source,
         model.code_open,
         model.drawings,
@@ -2834,33 +2782,50 @@ export function update(model, msg) {
         model.equation_error,
         model.image_file_selected,
         model.image_style,
-        model.image_colored,
-        detail,
-        (() => {
-          let $1 = model.image_file_selected;
-          if ($1) {
-            return "Tracing preview...";
-          } else {
-            return "";
-          }
-        })(),
+        colored,
+        model.image_detail,
+        model.image_preview_status,
         model.image_generating,
-        "",
+        model.image_error,
         model.output,
-      );
-      let _block;
-      let $1 = model.image_file_selected;
-      if ($1) {
-        _block = preview_image_effect(
+      ),
+    );
+  } else if (msg instanceof SetImageDetail) {
+    let value = msg[0];
+    let $ = $int.parse(value);
+    if ($ instanceof Ok) {
+      let raw_detail = $[0];
+      return with_image_preview(
+        new Model(
+          model.source,
+          model.code_open,
+          model.drawings,
+          model.deleted_starter_drawings,
+          model.current_drawing,
+          model.argument_sliders,
+          model.selected_argument,
+          model.speed,
+          model.paused,
+          model.new_drawing_name,
+          model.pending_drawing_source,
+          model.new_drawing_error,
+          model.pending_drawing_action,
+          model.drawing_action_error,
+          model.equation_tab_open,
+          model.image_tab_open,
+          model.equation_input,
+          model.equation_x_range,
+          model.equation_error,
+          model.image_file_selected,
           model.image_style,
           model.image_colored,
-          detail,
-        );
-      } else {
-        _block = $effect.none();
-      }
-      let fx = _block;
-      return [next_model, fx];
+          $int.clamp(raw_detail, 1, 5),
+          model.image_preview_status,
+          model.image_generating,
+          model.image_error,
+          model.output,
+        ),
+      );
     } else {
       return [model, $effect.none()];
     }
@@ -3121,6 +3086,20 @@ export function update(model, msg) {
   }
 }
 
+function view_error_alert(class_name, message) {
+  if (message === "") {
+    return $element.none();
+  } else {
+    return $html.p(
+      listPrepend(
+        $attr.class$(class_name),
+        listPrepend($attr.attribute("role", "alert"), $List$Empty$const),
+      ),
+      listPrepend($html.text(message), $List$Empty$const),
+    );
+  }
+}
+
 function view_drawing_action_dialog(model) {
   let $ = model.pending_drawing_action;
   if ($ instanceof Some) {
@@ -3175,24 +3154,10 @@ function view_drawing_action_dialog(model) {
                 listPrepend($html.text(description), $List$Empty$const),
               ),
               listPrepend(
-                (() => {
-                  let $2 = model.drawing_action_error;
-                  if ($2 === "") {
-                    return $element.none();
-                  } else {
-                    let message = $2;
-                    return $html.p(
-                      listPrepend(
-                        $attr.class$("drawing-dialog-error"),
-                        listPrepend(
-                          $attr.attribute("role", "alert"),
-                          $List$Empty$const,
-                        ),
-                      ),
-                      listPrepend($html.text(message), $List$Empty$const),
-                    );
-                  }
-                })(),
+                view_error_alert(
+                  "drawing-dialog-error",
+                  model.drawing_action_error,
+                ),
                 listPrepend(
                   $html.div(
                     listPrepend(
@@ -3319,24 +3284,10 @@ function view_new_drawing_dialog(model) {
                 ),
               ),
               listPrepend(
-                (() => {
-                  let $1 = model.new_drawing_error;
-                  if ($1 === "") {
-                    return $element.none();
-                  } else {
-                    let message = $1;
-                    return $html.p(
-                      listPrepend(
-                        $attr.class$("drawing-dialog-error"),
-                        listPrepend(
-                          $attr.attribute("role", "alert"),
-                          $List$Empty$const,
-                        ),
-                      ),
-                      listPrepend($html.text(message), $List$Empty$const),
-                    );
-                  }
-                })(),
+                view_error_alert(
+                  "drawing-dialog-error",
+                  model.new_drawing_error,
+                ),
                 listPrepend(
                   $html.div(
                     listPrepend(
@@ -3982,24 +3933,7 @@ function view_image_panel(model) {
                 }
               })(),
               listPrepend(
-                (() => {
-                  let $2 = model.image_error;
-                  if ($2 === "") {
-                    return $element.none();
-                  } else {
-                    let message = $2;
-                    return $html.p(
-                      listPrepend(
-                        $attr.class$("equation-error"),
-                        listPrepend(
-                          $attr.attribute("role", "alert"),
-                          $List$Empty$const,
-                        ),
-                      ),
-                      listPrepend($html.text(message), $List$Empty$const),
-                    );
-                  }
-                })(),
+                view_error_alert("equation-error", model.image_error),
                 listPrepend(
                   $html.button(
                     generate_attributes$1,
@@ -4234,24 +4168,7 @@ function view_equation_panel(model) {
               ),
             ),
             listPrepend(
-              (() => {
-                let $ = model.equation_error;
-                if ($ === "") {
-                  return $element.none();
-                } else {
-                  let message = $;
-                  return $html.p(
-                    listPrepend(
-                      $attr.class$("equation-error"),
-                      listPrepend(
-                        $attr.attribute("role", "alert"),
-                        $List$Empty$const,
-                      ),
-                    ),
-                    listPrepend($html.text(message), $List$Empty$const),
-                  );
-                }
-              })(),
+              view_error_alert("equation-error", model.equation_error),
               listPrepend(
                 $html.button(
                   listPrepend(
@@ -4537,15 +4454,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      1820,
+      1725,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 53641,
-        end: 53690,
-        pattern_start: 53652,
-        pattern_end: 53657
+        start: 51212,
+        end: 51261,
+        pattern_start: 51223,
+        pattern_end: 51228
       }
     )
   }

@@ -505,6 +505,13 @@ function traceAxisEngraving(loaded, colored, config, vertical) {
 
 // ── Multi-angle flow-field streamline drawing ────────────────────────────────
 
+function sobelGrad(ch, ym, y0, yp, xm, x, xp) {
+  return [
+    ch[ym + xp] - ch[ym + xm] + 2 * (ch[y0 + xp] - ch[y0 + xm]) + ch[yp + xp] - ch[yp + xm],
+    ch[yp + xm] - ch[ym + xm] + 2 * (ch[yp + x] - ch[ym + x]) + ch[yp + xp] - ch[ym + xp],
+  ];
+}
+
 function computeTensorAndFlow(r, g, b, width, height) {
   const n = width * height;
   const gxx = new Float32Array(n);
@@ -522,18 +529,9 @@ function computeTensorAndFlow(r, g, b, width, height) {
       const xm = x > 0 ? x - 1 : 0;
       const xp = x + 1 < width ? x + 1 : width - 1;
 
-      const gxR =
-        r[ym + xp] - r[ym + xm] + 2 * (r[y0 + xp] - r[y0 + xm]) + r[yp + xp] - r[yp + xm];
-      const gyR =
-        r[yp + xm] - r[ym + xm] + 2 * (r[yp + x] - r[ym + x]) + r[yp + xp] - r[ym + xp];
-      const gxG =
-        g[ym + xp] - g[ym + xm] + 2 * (g[y0 + xp] - g[y0 + xm]) + g[yp + xp] - g[yp + xm];
-      const gyG =
-        g[yp + xm] - g[ym + xm] + 2 * (g[yp + x] - g[ym + x]) + g[yp + xp] - g[ym + xp];
-      const gxB =
-        b[ym + xp] - b[ym + xm] + 2 * (b[y0 + xp] - b[y0 + xm]) + b[yp + xp] - b[yp + xm];
-      const gyB =
-        b[yp + xm] - b[ym + xm] + 2 * (b[yp + x] - b[ym + x]) + b[yp + xp] - b[ym + xp];
+      const [gxR, gyR] = sobelGrad(r, ym, y0, yp, xm, x, xp);
+      const [gxG, gyG] = sobelGrad(g, ym, y0, yp, xm, x, xp);
+      const [gxB, gyB] = sobelGrad(b, ym, y0, yp, xm, x, xp);
 
       const xx = gxR * gxR + gxG * gxG + gxB * gxB;
       const yy = gyR * gyR + gyG * gyG + gyB * gyB;
@@ -786,6 +784,24 @@ function traceFlowEngraving(loaded, colored, config) {
     return full;
   }
 
+  function appendSimplifiedSegments(out, simplified, thicknessFor) {
+    for (let i = 0; i + 1 < simplified.length; i++) {
+      const a = simplified[i];
+      const c = simplified[i + 1];
+      const mx = Math.max(0, Math.min(width - 1, Math.round((a.x + c.x) * 0.5)));
+      const my = Math.max(0, Math.min(height - 1, Math.round((a.y + c.y) * 0.5)));
+      const mIdx = my * width + mx;
+      const wx1 = Math.round(originX + (a.x + 0.5) * pixelSize);
+      const wy1 = Math.round(originY + (a.y + 0.5) * pixelSize);
+      const wx2 = Math.round(originX + (c.x + 0.5) * pixelSize);
+      const wy2 = Math.round(originY + (c.y + 0.5) * pixelSize);
+      if (wx1 !== wx2 || wy1 !== wy2) {
+        const col = colored ? toHex(r[mIdx], g[mIdx], b[mIdx]) : MONO_INK;
+        out.push([wx1, wy1, wx2, wy2, thicknessFor(mIdx), col]);
+      }
+    }
+  }
+
   const edgeGrid = makeGrid(width, height);
   const edgeSeeds = [];
   for (let y = 1; y < height - 1; y++) {
@@ -800,6 +816,7 @@ function traceFlowEngraving(loaded, colored, config) {
   const edgeBudget = Math.floor(MAX_PATHS * 0.38);
   const baseSpacing = colored ? config.spacing * 0.92 : config.spacing;
   const edgeRad = Math.max(1.3, baseSpacing * 0.48);
+  const edgeThickness = Math.max(2, Math.round(pixelSize * 0.58));
 
   for (const seed of edgeSeeds) {
     if (strokes.length >= edgeBudget) break;
@@ -834,35 +851,14 @@ function traceFlowEngraving(loaded, colored, config) {
         strokes.push({
           type: "spline",
           points: splinePts,
-          thickness: Math.max(2, Math.round(pixelSize * 0.58)),
+          thickness: edgeThickness,
           color: MONO_INK,
         });
         continue;
       }
     }
 
-    for (let i = 0; i + 1 < simplified.length; i++) {
-      const a = simplified[i];
-      const c = simplified[i + 1];
-      const mx = Math.max(0, Math.min(width - 1, Math.round((a.x + c.x) * 0.5)));
-      const my = Math.max(0, Math.min(height - 1, Math.round((a.y + c.y) * 0.5)));
-      const mIdx = my * width + mx;
-      const wx1 = Math.round(originX + (a.x + 0.5) * pixelSize);
-      const wy1 = Math.round(originY + (a.y + 0.5) * pixelSize);
-      const wx2 = Math.round(originX + (c.x + 0.5) * pixelSize);
-      const wy2 = Math.round(originY + (c.y + 0.5) * pixelSize);
-      if (wx1 !== wx2 || wy1 !== wy2) {
-        const col = colored ? toHex(r[mIdx], g[mIdx], b[mIdx]) : MONO_INK;
-        strokes.push([
-          wx1,
-          wy1,
-          wx2,
-          wy2,
-          Math.max(2, Math.round(pixelSize * 0.58)),
-          col,
-        ]);
-      }
-    }
+    appendSimplifiedSegments(strokes, simplified, () => edgeThickness);
   }
 
   const minTone = colored ? 0.04 : 0.07;
@@ -885,6 +881,10 @@ function traceFlowEngraving(loaded, colored, config) {
 
     const fillStrokes = [];
     let exceeded = false;
+    const maxThick = Math.max(
+      2,
+      Math.round(spacing * pixelSize * (colored ? 1.05 : 0.9)),
+    );
 
     for (const seed of fillSeeds) {
       if (fillStrokes.length >= fillBudget) {
@@ -913,29 +913,12 @@ function traceFlowEngraving(loaded, colored, config) {
       const simplified = simplifyOpenContour(pts, config.rdpFill);
       if (simplified.length < 2) continue;
 
-      for (let i = 0; i + 1 < simplified.length; i++) {
-        const a = simplified[i];
-        const c = simplified[i + 1];
-        const mx = Math.max(0, Math.min(width - 1, Math.round((a.x + c.x) * 0.5)));
-        const my = Math.max(0, Math.min(height - 1, Math.round((a.y + c.y) * 0.5)));
-        const mIdx = my * width + mx;
+      appendSimplifiedSegments(fillStrokes, simplified, (mIdx) => {
         const mt = tone[mIdx];
-        const maxThick = Math.max(
-          2,
-          Math.round(spacing * pixelSize * (colored ? 1.05 : 0.9)),
-        );
-        const thick = colored
+        return colored
           ? Math.max(2, Math.round((0.52 + 0.48 * mt) * maxThick))
           : Math.max(1, Math.round(Math.pow(mt, 1.15) * maxThick));
-        const wx1 = Math.round(originX + (a.x + 0.5) * pixelSize);
-        const wy1 = Math.round(originY + (a.y + 0.5) * pixelSize);
-        const wx2 = Math.round(originX + (c.x + 0.5) * pixelSize);
-        const wy2 = Math.round(originY + (c.y + 0.5) * pixelSize);
-        if (wx1 !== wx2 || wy1 !== wy2) {
-          const col = colored ? toHex(r[mIdx], g[mIdx], b[mIdx]) : MONO_INK;
-          fillStrokes.push([wx1, wy1, wx2, wy2, thick, col]);
-        }
-      }
+      });
     }
 
     if (!exceeded || spacing * 1.22 > baseSpacing * 2.5) {
