@@ -445,7 +445,7 @@ const delete_drawing_option = "__animator_delete_current_drawing__";
  * Your app's public address, once you've deployed it in Problem 13, such as
  * "https://your-username.github.io/animator/".
  */
-export const public_url = "";
+export const public_url = "https://sebastianu1863.github.io/animator/";
 
 /**
  * Set to True if you would like your app's URL included in the course gallery.
@@ -4459,10 +4459,10 @@ export function main() {
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 51212,
-        end: 51261,
-        pattern_start: 51223,
-        pattern_end: 51228
+        start: 51254,
+        end: 51303,
+        pattern_start: 51265,
+        pattern_end: 51270
       }
     )
   }
