@@ -1,0 +1,16 @@
+Describe your extension(s) here before implementing them.
+So I ended up implementing the extensions before describing them.
+
+1. The first extension I added was a couple quality of life extensions.
+For starters, I added the ability for draw functions to take multiple arguments.
+This meant that there would be multiple sliders affecting multiple variables. In the original,
+Only one slider exists to affect the "Shape"
+I also added the ability to delete drawings in the drop down and the ability to reset everything to defaults.
+
+2. The second extension I added was the equation tab. I took inspiration from the desmos graphing calculator.
+It's basically just a graphing calculator and it shows how the draw function can emulate math equations. 
+It also adds in coordinate axes because they help provide a reference point.
+
+3. The last extension I added was the image tab. This tab essentially replicates an image you upload using the draw function.
+It's got three modes, flow sketch which basically follows contours, horizontal which turns your image into horizontal lines,
+and vertical which turns your image into vertical lines. It also has the two options monochrome and color.

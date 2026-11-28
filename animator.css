@@ -1,0 +1,551 @@
+/* All styling for the Animator app. The .gleam files only attach class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* ── Layout: two columns ─────────────────────────────────────────────────── */
+
+.app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: #1a1a2e;
+  color: #d4c5a0;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Left column: the code editor. */
+.code-col {
+  width: 42%;
+  min-width: 320px;
+  max-width: 720px;
+  flex-shrink: 0;
+  display: flex;
+  border-right: 1px solid #3a3a5e;
+  background: #0f0f1e;
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls once they exist). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+}
+.icon-btn:hover { background: #3a3a5e; }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #1a1a3e;
+  border-bottom: 1px solid #3a3a5e;
+}
+.code-header-actions,
+.drawing-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.drawing-select {
+  width: clamp(72px, 14vw, 150px);
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #d4c5a0;
+  font: 12px system-ui, sans-serif;
+}
+.drawing-select:focus-visible { outline: 1px solid #89ddff; }
+.drawing-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 68%);
+}
+.drawing-dialog {
+  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid #4a4a8a;
+  border-radius: 8px;
+  background: #1a1a3e;
+  color: #d4c5a0;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+}
+.drawing-dialog h2 {
+  color: #e8d8b0;
+  font-size: 17px;
+  font-weight: 500;
+}
+.drawing-action-description {
+  color: #b8a888;
+  line-height: 1.5;
+}
+.drawing-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #b8a888;
+  font-size: 12px;
+}
+.drawing-name-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #d4c5a0;
+  font: 14px system-ui, sans-serif;
+}
+.drawing-name-field input:focus-visible { outline: 1px solid #89ddff; }
+.drawing-dialog-error { color: #ffb4a2; font-size: 12px; }
+.drawing-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.drawing-dialog-create {
+  border-color: #89ddff;
+  background: #243d52;
+}
+.drawing-dialog-delete {
+  border-color: #ff8a80;
+  background: #492a35;
+}
+
+.code-title {
+  color: #e8d8b0;
+  font-family: 'Georgia', serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0d0d1a;
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 8px 14px 0;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  background: #0d0d1a;
+  overflow: hidden;
+}
+.reference-summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: #b8a888;
+  font-family: monospace;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: #e8d8b0; }
+.reference-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid #3a3a5e;
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: #8a8aca;
+  font-family: monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: #89ddff;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: #6a7a8a; font-size: 11px; }
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at center, #141426 0%, #0a0a14 72%),
+    #0a0a14;
+  container-type: size;
+}
+
+.equation-tools {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  width: min(600px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.equation-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #3a3a5e;
+  border-radius: 6px;
+  background: rgb(15 15 30 / 94%);
+}
+.equation-tab {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #b8a888;
+  font: 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+.equation-tab:hover { color: #e8d8b0; }
+.equation-tab.active {
+  background: #2a2a4a;
+  color: #89ddff;
+}
+.equation-panel {
+  width: 100%;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid #3a3a5e;
+  border-radius: 6px;
+  background: rgb(15 15 30 / 96%);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 28%);
+}
+.equation-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.equation-chip {
+  padding: 3px 8px;
+  border: 1px solid #3a3a5e;
+  border-radius: 999px;
+  background: #141428;
+  color: #b8a888;
+  font: 11px ui-monospace, "SF Mono", Menlo, monospace;
+  cursor: pointer;
+}
+.equation-chip:hover {
+  border-color: #89ddff;
+  color: #89ddff;
+}
+.equation-preview-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #2b2b48;
+  border-radius: 6px;
+  background: #0b0b17;
+}
+.equation-preview-canvas {
+  width: min(100%, 240px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  align-self: center;
+  display: block;
+  border-radius: 4px;
+  background: #0b0b17;
+}
+.equation-zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.equation-range-label {
+  color: #8a9bb5;
+  font: 11px ui-monospace, "SF Mono", Menlo, monospace;
+}
+.equation-zoom-buttons {
+  display: flex;
+  gap: 4px;
+}
+.equation-help {
+  color: #b8a888;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.equation-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #d4c5a0;
+  font: 14px ui-monospace, "SF Mono", Menlo, monospace;
+}
+.equation-input:focus-visible { outline: 1px solid #89ddff; }
+.image-upload-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #b8a888;
+  font-size: 12px;
+}
+.image-file-input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #d4c5a0;
+  font: 12px system-ui, sans-serif;
+}
+.image-file-input::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 8px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #2a2a4a;
+  color: #d4c5a0;
+  cursor: pointer;
+}
+.image-panel {
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+}
+.image-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.image-option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.image-option-label {
+  color: #b8a888;
+  font-size: 12px;
+}
+.image-mode-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.image-mode-btn {
+  padding: 5px 9px;
+  border: 1px solid #4a4a8a;
+  border-radius: 4px;
+  background: #0d0d1a;
+  color: #b8a888;
+  font: 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+.image-mode-btn:hover { color: #e8d8b0; }
+.image-mode-btn.active {
+  border-color: #89ddff;
+  background: #243d52;
+  color: #89ddff;
+}
+.image-detail-control {
+  min-width: 140px;
+  flex: 1;
+}
+.image-detail-control input[type="range"] {
+  width: 100%;
+  accent-color: #89ddff;
+  cursor: pointer;
+}
+.image-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid #2b2b48;
+  border-radius: 6px;
+  background: #0b0b17;
+}
+.image-preview-wrap.hidden {
+  display: none;
+}
+.image-preview-canvas {
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
+  border: 1px solid #3a3a5e;
+  border-radius: 4px;
+  background: #0b0b17;
+}
+.image-preview-status {
+  color: #89ddff;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+}
+.image-panel .equation-generate:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.equation-error { color: #ffb4a2; font-size: 12px; }
+.equation-generate { align-self: flex-end; }
+
+/* Parse and evaluation errors sit below the top tabs/reveal button without moving the canvas. */
+.output {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  right: 12px;
+  z-index: 2;
+  max-height: 35%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid #553d4c;
+  border-radius: 6px;
+  background: rgb(25 16 28 / 92%);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffb4a2;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Button that reveals the code column again when it is hidden. */
+.reveal-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* A centred square keeps the renderer's world coordinates undistorted. */
+.canvas {
+  width: min(100cqw, calc(100cqh - 88px));
+  height: min(100cqw, calc(100cqh - 88px));
+  display: block;
+  border: 1px solid #2b2b48;
+  border-radius: 6px;
+  background: radial-gradient(circle at center, #111120 0%, #0b0b17 100%);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 28%);
+}
+
+.control-bar {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 14px 8px;
+  border: 1px solid #3a3a5e;
+  border-radius: 6px;
+  background: rgb(15 15 30 / 94%);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 22%);
+}
+.playback-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.slider-control {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.slider-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slider-label {
+  color: #b8a888;
+  font-size: 12px;
+}
+.slider-value {
+  color: #89ddff;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.slider-control input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: #89ddff;
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .control-bar { gap: 12px; padding: 9px 10px 7px; }
+  .canvas {
+    width: min(100cqw, calc(100cqh - 80px));
+    height: min(100cqw, calc(100cqh - 80px));
+  }
+}
+
