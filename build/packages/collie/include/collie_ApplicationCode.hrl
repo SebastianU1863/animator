@@ -1,0 +1,1 @@
+-record(application_code, {code :: integer()}).

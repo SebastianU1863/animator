@@ -1,0 +1,1 @@
+-record(close_reason, {code :: websocks:close_code(), reason :: binary()}).

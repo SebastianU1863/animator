@@ -1,0 +1,1 @@
+-record(close_reason, {code :: collie:close_code(), reason :: binary()}).

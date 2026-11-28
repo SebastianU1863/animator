@@ -1,0 +1,11 @@
+{application, websocks, [
+    {vsn, "4.0.1"},
+    {applications, [gleam_crypto,
+                    gleam_erlang,
+                    gleam_stdlib]},
+    {description, "🧦 WebSocket protocol in Gleam"},
+    {modules, [websocks,
+               websocks@@main,
+               websocks_ffi]},
+    {registered, []}
+]}.

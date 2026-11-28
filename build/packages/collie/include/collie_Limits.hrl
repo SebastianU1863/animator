@@ -1,0 +1,1 @@
+-record(limits, {max_frame_size :: integer(), max_message_size :: integer()}).

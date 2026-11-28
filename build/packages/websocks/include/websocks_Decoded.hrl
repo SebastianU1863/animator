@@ -1,0 +1,1 @@
+-record(decoded, {frame :: websocks:frame(), context :: websocks:context()}).

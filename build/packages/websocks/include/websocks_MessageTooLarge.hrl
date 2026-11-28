@@ -1,0 +1,1 @@
+-record(message_too_large, {size :: integer(), limit :: integer()}).
